@@ -1,0 +1,30 @@
+import asyncio
+import requests
+from logger_config import logger
+from config import OPENWEBUI_URL, OPENWEBUI_TOKEN, OPENWEBUI_MODEL
+
+proxies = {"http": None, "https": None}
+
+async def call_openwebui_async(question: str, system_prompt: str):
+    headers = {
+        "Authorization": f"Bearer {OPENWEBUI_TOKEN}",
+        "Content-Type": "application/json"
+    }
+    payload = {
+        "model": OPENWEBUI_MODEL,
+        "messages": [
+            {"role": "system", "content": system_prompt},
+            {"role": "user", "content": question}
+        ]
+    }
+
+    def _post():
+        r = requests.post(OPENWEBUI_URL, headers=headers, json=payload, proxies=proxies, timeout=1000)
+        r.raise_for_status()
+        return r.json()
+
+    try:
+        return await asyncio.to_thread(_post)
+    except Exception as e:
+        logger.exception("Ошибка при вызове OpenWebUI: %s", e)
+        raise
