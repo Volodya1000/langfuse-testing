@@ -5,6 +5,9 @@ load_dotenv()
 
 LOG_LEVEL = os.getenv("LOG_LEVEL", "INFO").upper()
 
+LOG_TO_FILE =  os.getenv("LOG_TO_FILE")
+LOG_FILE_PATH =  os.getenv("LOG_FILE_PATH")
+
 LANGFUSE_PUBLIC_KEY = os.getenv("LANGFUSE_PUBLIC_KEY")
 LANGFUSE_SECRET_KEY = os.getenv("LANGFUSE_SECRET_KEY")
 LANGFUSE_HOST = os.getenv("LANGFUSE_HOST")
@@ -14,9 +17,9 @@ OPENWEBUI_MODEL = os.getenv("OPENWEBUI_MODEL", "gtotestmodel")
 OPENWEBUI_TOKEN = os.getenv("OPENWEBUI_TOKEN")
 
 OLLAMA_API_KEY = os.getenv("OLLAMA_API_KEY")
-OLLAMA_CLOUD_MODEL = os.getenv("OLLAMA_CLOUD_MODEL", "gpt-oss:120b-cloud")
+OLLAMA_MODEL = os.getenv("OLLAMA_MODEL", "deepseek-r1:8b")
 
-FRIDA_MODEL = os.getenv("FRIDA_MODEL", "ai-forever/FRIDA")
-FRIDA_DEVICE = os.getenv("FRIDA_DEVICE", "cpu")
+EMB_MODEL = os.getenv("EMB_MODEL", "ai-forever/FRIDA")
+EMB_DEVICE = os.getenv("EMB_DEVICE", "cpu")
 
 DATASET_NAME = os.getenv("DATASET_NAME", "beltehosmotr_anticorruption_policy")

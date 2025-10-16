@@ -1,11 +1,16 @@
 import asyncio
 import requests
-from logger_config import logger
 from config import OPENWEBUI_URL, OPENWEBUI_TOKEN, OPENWEBUI_MODEL
+from logger_config import get_logger 
+
+logger = get_logger(__name__)
+
 
 proxies = {"http": None, "https": None}
 
 async def call_openwebui_async(question: str, system_prompt: str):
+    logger.info("→ Запрос к OpenWebUI: %s", question)
+
     headers = {
         "Authorization": f"Bearer {OPENWEBUI_TOKEN}",
         "Content-Type": "application/json"

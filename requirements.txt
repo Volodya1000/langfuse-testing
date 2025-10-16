@@ -6,3 +6,4 @@ ragas
 langchain
 ollama
 langfuse
+
