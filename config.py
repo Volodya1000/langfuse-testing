@@ -1,7 +1,8 @@
 import os
 from dotenv import load_dotenv
+from pathlib import Path
 
-load_dotenv()
+load_dotenv(dotenv_path=Path(__file__).parent.parent / ".env")
 
 LOG_LEVEL = os.getenv("LOG_LEVEL", "INFO").upper()
 
@@ -10,9 +11,12 @@ LOG_FILE_PATH =  os.getenv("LOG_FILE_PATH")
 
 LANGFUSE_PUBLIC_KEY = os.getenv("LANGFUSE_PUBLIC_KEY")
 LANGFUSE_SECRET_KEY = os.getenv("LANGFUSE_SECRET_KEY")
-LANGFUSE_HOST = os.getenv("LANGFUSE_HOST")
 
-OPENWEBUI_URL = os.getenv("OPENWEBUI_URL", "http://127.0.0.1:3003/api/chat/completions")
+BASE_HOST = os.getenv("BASE_HOST")
+LANGFUSE_HOST = f"http://{BASE_HOST}:4000"
+OPENWEBUI_URL = f"http://{BASE_HOST}:3003/api/chat/completions"
+
+
 OPENWEBUI_MODEL = os.getenv("OPENWEBUI_MODEL", "gtotestmodel")
 OPENWEBUI_TOKEN = os.getenv("OPENWEBUI_TOKEN")
 

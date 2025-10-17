@@ -1,7 +1,6 @@
 asyncio
 requests
 python-dotenv
-sentence-transformers
 ragas
 langchain
 ollama

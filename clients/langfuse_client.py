@@ -6,7 +6,9 @@ from logger_config import logger
 os.environ.update({
     "LANGFUSE_PUBLIC_KEY": LANGFUSE_PUBLIC_KEY,
     "LANGFUSE_SECRET_KEY": LANGFUSE_SECRET_KEY,
-    "LANGFUSE_HOST": LANGFUSE_HOST
+    "LANGFUSE_HOST": LANGFUSE_HOST,
+    "http_proxy" : ""
+
 })
 
 langfuse = get_client()
