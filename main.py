@@ -25,7 +25,7 @@ def main():
         disable_streaming=False
     )
     
-    asyncio.run(test_ollama(ollama_llm))
+    #asyncio.run(test_ollama(ollama_llm))
     
     ragas_llm = LangchainLLMWrapper(langchain_llm=ollama_llm)
 
