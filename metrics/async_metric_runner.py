@@ -1,7 +1,5 @@
 import asyncio
-from logger_config import get_logger 
-
-logger = get_logger(__name__)
+from logger_config import logger
 
 async def score_sample_with_metrics(sample, metrics, semaphore=None):
     if semaphore is None:

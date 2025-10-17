@@ -1,9 +1,7 @@
 import asyncio
 import requests
 from config import OPENWEBUI_URL, OPENWEBUI_TOKEN, OPENWEBUI_MODEL
-from logger_config import get_logger 
-
-logger = get_logger(__name__)
+from logger_config import logger
 
 
 proxies = {"http": None, "https": None}

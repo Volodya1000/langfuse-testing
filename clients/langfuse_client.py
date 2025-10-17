@@ -1,9 +1,7 @@
 import os
 from langfuse import get_client
 from config import LANGFUSE_PUBLIC_KEY, LANGFUSE_SECRET_KEY, LANGFUSE_HOST
-from logger_config import get_logger 
-
-logger = get_logger(__name__)
+from logger_config import logger
 
 os.environ.update({
     "LANGFUSE_PUBLIC_KEY": LANGFUSE_PUBLIC_KEY,
@@ -17,4 +15,4 @@ if not langfuse.auth_check():
     logger.error("Авторизация langfuse не пройдена. Проверьте переменные окружения.")
     raise SystemExit(1)
 
-logger.debug("Авторизация langfuse успешно пройдена")
+logger.info("Авторизация langfuse успешно пройдена")

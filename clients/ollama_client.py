@@ -1,8 +1,6 @@
 import asyncio
 from ollama import Client
-from logger_config import get_logger 
-
-logger = get_logger(__name__)
+from logger_config import logger
 
 class LangchainLikeOllama:
     def __init__(self, api_key: str, model_name: str):
