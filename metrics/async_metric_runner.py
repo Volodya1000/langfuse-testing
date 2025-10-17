@@ -5,7 +5,7 @@ logger = get_logger(__name__)
 
 async def score_sample_with_metrics(sample, metrics, semaphore=None):
     if semaphore is None:
-        semaphore = asyncio.Semaphore(16)
+        semaphore = asyncio.Semaphore(1)
     results = {}
 
     async def _score(metric):
@@ -13,7 +13,7 @@ async def score_sample_with_metrics(sample, metrics, semaphore=None):
             try:
                 metric_name = metric.__class__.__name__
        
-                logger.debug(
+                logger.info(
                     "Вычисляем метрику %s для sample: question='%s', response='%s', retrieved_contexts=%s",
                     metric_name,
                     sample.user_input,
@@ -21,7 +21,11 @@ async def score_sample_with_metrics(sample, metrics, semaphore=None):
                     [c[:200] for c in sample.retrieved_contexts]  
                 )
 
-                score = await metric.single_turn_ascore(sample)
+                try:
+                    score = await asyncio.wait_for(metric.single_turn_ascore(sample), timeout=30)
+                except asyncio.TimeoutError:
+                    logger.warning("Метрика %s зависла и была прервана", metric.__class__.__name__)
+                    score = None
                 if score is None or score == 0:
                     logger.warning(
                         "Метрика %s вернула None или 0. Sample: question='%s', response='%s', reference='%s', retrieved_contexts=%s",
@@ -39,6 +43,6 @@ async def score_sample_with_metrics(sample, metrics, semaphore=None):
     for coro in asyncio.as_completed([_score(m) for m in metrics]):
         mname, mval = await coro
         results[mname] = float(mval) if mval is not None else None
-        logger.debug("Metric %s -> %s", mname, mval)
+        logger.info("Metric %s -> %s", mname, mval)
 
     return results

@@ -23,3 +23,5 @@ EMB_MODEL = os.getenv("EMB_MODEL", "ai-forever/FRIDA")
 EMB_DEVICE = os.getenv("EMB_DEVICE", "cpu")
 
 DATASET_NAME = os.getenv("DATASET_NAME", "beltehosmotr_anticorruption_policy")
+
+OLLAMA_URL = os.getenv("OLLAMA_URL", "http://localhost:11434")

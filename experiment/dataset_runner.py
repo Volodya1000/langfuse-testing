@@ -1,18 +1,18 @@
-import asyncio
 from typing import Any, Dict, List, Optional
-from pydantic import BaseModel, ValidationError, Field
+from pydantic import BaseModel, Field, ValidationError
 from ragas import SingleTurnSample
 from clients.langfuse_client import langfuse
 from clients.openwebui_client import call_openwebui_async
 from metrics.async_metric_runner import score_sample_with_metrics
 from utils.context_extrcation import extract_retrieved_contexts
-from logger_config import get_logger 
+from logger_config import get_logger
+from opentelemetry import trace
 
 logger = get_logger(__name__)
+tracer = trace.get_tracer(__name__)  # создаём tracer
 
 
 class DatasetItem(BaseModel):
-    """Модель элемента датасета."""
     question: str = Field(..., description="Текст вопроса пользователя")
     expected_output: str = Field(..., description="Ожидаемый эталонный ответ")
 
@@ -21,65 +21,85 @@ def validate_dataset_item(item: Any) -> Optional[DatasetItem]:
     try:
         return DatasetItem(
             question=item.input["question"],
-            expected_output=getattr(item, "expected_output")
+            expected_output=item.expected_output
         )
     except (AttributeError, KeyError, ValidationError) as error:
         logger.warning("❌ Ошибка структуры элемента датасета: %s", error)
         return None
 
 
-async def run_experiment_async(
+# Синхронные адаптеры для асинхронных функций
+def call_openwebui_sync(question: str, system_prompt: str):
+    """Синхронный вызов асинхронного call_openwebui_async"""
+    import asyncio
+    return asyncio.run(call_openwebui_async(question, system_prompt))
+
+
+def score_sample_with_metrics_sync(sample: SingleTurnSample, metrics_list: List):
+    """Синхронный вызов асинхронного score_sample_with_metrics"""
+    import asyncio
+    return asyncio.run(score_sample_with_metrics(sample, metrics_list))
+
+
+def run_experiment(
     experiment_name: str,
     system_prompt: str,
     metrics: List[Any],
     dataset_name: str,
-    max_workers: int = 8
+    max_workers: int = 1  # параметр оставлен для совместимости
 ) -> None:
-    logger.info("=== Эксперимент %s ===", experiment_name)
+    logger.info("=== Эксперимент '%s' ===", experiment_name)
     dataset = langfuse.get_dataset(dataset_name)
 
-    if not getattr(dataset, "items", None):
-        logger.warning("⚠️ Пустой датасет: %s", dataset_name)
+    if not dataset.items:
+        logger.warning("Датасет пустой: %s", dataset_name)
         return
 
-    semaphore = asyncio.Semaphore(max_workers)
+    for item in dataset.items:
+        with item.run(run_name=experiment_name) as root_span:
+            dataset_item = validate_dataset_item(item)
+            if not dataset_item:
+                continue
 
-    async def process_item(item: Any) -> None:
-        async with semaphore:
-            with item.run(run_name=experiment_name) as trace:
-                dataset_item = validate_dataset_item(item)
-                if not dataset_item:
-                    return
-
-                response: Dict[str, Any] = await call_openwebui_async(
-                    dataset_item.question,
-                    system_prompt
+            try:
+                # вызываем OpenWebUI синхронно через адаптер
+                response = call_openwebui_sync(dataset_item.question, system_prompt)
+            except Exception as e:
+                logger.error(
+                    "Ошибка при вызове LLM для вопроса '%s': %s",
+                    dataset_item.question, e
                 )
-                completion_text: str = response["choices"][0]["message"]["content"]
+                continue
 
-                langfuse.update_current_trace(
-                    input=dataset_item.question,
-                    output=completion_text
+            completion_text = response.choices[0].message.content
+            langfuse.update_current_trace(input=dataset_item.question, output=completion_text)
+            logger.info("Ответ OpenWebUI: %s", completion_text)
+
+            retrieved_contexts = extract_retrieved_contexts(response)
+            sample = SingleTurnSample(
+                user_input=dataset_item.question,
+                response=completion_text,
+                retrieved_contexts=retrieved_contexts,
+                reference=dataset_item.expected_output
+            )
+
+            try:
+                scores = score_sample_with_metrics_sync(sample, metrics)
+            except Exception as e:
+                logger.exception(
+                    "Ошибка при вычислении метрик для вопроса '%s': %s",
+                    dataset_item.question, e
                 )
-              
-                logger.info("Ответ OpenWebUI: %s", completion_text)
-                logger.debug("📄 Полный ответ: %s", response)
+                continue
 
-                retrieved_contexts = extract_retrieved_contexts(response)
+            for mname, mval in scores.items():
+                if mval is not None:
+                    root_span.score_trace(name=mname, value=mval)
 
-                sample = SingleTurnSample(
-                    user_input=dataset_item.question,
-                    response=completion_text,
-                    retrieved_contexts=retrieved_contexts,
-                    reference=dataset_item.expected_output
-                )
+            logger.info(
+                "Item question=%s -> scores=%s",
+                dataset_item.question,
+                scores
+            )
 
-                metric_scores: Dict[str, Optional[float]] = await score_sample_with_metrics(sample, metrics)
-                for metric_name, value in metric_scores.items():
-                    if value is not None:
-                        trace.score_trace(name=metric_name, value=value)
-
-                logger.info("✅ Вопрос=%s | Метрики=%s", dataset_item.question, metric_scores)
-
-    await asyncio.gather(*(process_item(i) for i in dataset.items))
-    logger.info("🎯 Эксперимент завершён: %s", experiment_name)
+    logger.info("Эксперимент '%s' завершён.", experiment_name)
