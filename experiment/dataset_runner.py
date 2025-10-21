@@ -40,14 +40,24 @@ def run_experiment(
         logger.warning("Датасет пустой: %s", dataset_name)
         return
 
+    total_items_count = len(dataset.items)
+    logger.info("Всего элементов в датасете '%s': %d", dataset_name, total_items_count)
+
     active_items: List[DatasetItemClient] = filter_active_items(dataset.items)
+    active_items_count = len(active_items)
+    logger.info("Активных элементов в датасете '%s': %d", dataset_name, active_items_count)
+
 
     if not active_items:
         logger.warning("В датасете нет активных эллементов: %s", dataset_name)
         return
 
-    for dataset_item in active_items:
+    for i, dataset_item in enumerate(active_items, start=1):
         dataset_item: DatasetItemClient
+
+        logger.info( "=" * 100)
+        logger.info("🧩 НАЧАЛО ITEM #%d", i)
+        logger.info("=" * 100 + "\n")
         with dataset_item.run(run_name=experiment_name) as root_span:
             if not validate_dataset_item(dataset_item):
                 continue
@@ -55,7 +65,7 @@ def run_experiment(
             question_text = dataset_item.input.get("question", "")
 
             try:
-                response = call_open_webui_sync(question_text, system_prompt) # вызываем OpenWebUI синхронно через адаптер
+                response, response_time = call_open_webui_sync(question_text, system_prompt)
             except Exception as e:
                 logger.error(
                     "Ошибка при вызове LLM для вопроса '%s': %s",
@@ -66,6 +76,7 @@ def run_experiment(
             completion_text = response["choices"][0]["message"]["content"].strip()
             langfuse.update_current_trace(input=question_text, output=completion_text)
             logger.info("Ответ OpenWebUI: %s", completion_text)
+            root_span.score_trace(name="open_webui_response_time", value=response_time)
 
             retrieved_contexts = extract_retrieved_contexts(response)
             sample = SingleTurnSample(
@@ -93,5 +104,13 @@ def run_experiment(
                 question_text,
                 scores
             )
+            logger.info("✅ Результаты ITEM #%d", i)
+            logger.info("Вопрос: %s", question_text)
+            logger.info("Оценки: %s", scores)
+
+            # 🌟 Завершающий разделитель
+        logger.info("=" * 100)
+        logger.info("🏁 КОНЕЦ ITEM #%d", i)
+        logger.info("=" * 100 + "\n")
 
     logger.info("Эксперимент '%s' завершён.", experiment_name)

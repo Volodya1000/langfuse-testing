@@ -1,82 +1,118 @@
 import asyncio
 from langchain_core.exceptions import OutputParserException
 from logger_config import logger
+import time
 
+async def score_sample_with_metrics(sample, metrics, semaphore=None):
+    """Асинхронная версия вычисления всех метрик для одного sample."""
 
-def score_sample_with_metrics(sample, metrics, semaphore=None):
     async def run_metric_async(metric):
-        """Асинхронный вызов одной метрики с безопасной обработкой ошибок."""
         metric_name = metric.__class__.__name__
+        metric_id = f"{metric_name}"
+        start_time = time.perf_counter()
+
         try:
-            logger.info(
-                "Вычисляем метрику %s для sample: question='%s', response='%s', retrieved_contexts=%s",
+            logger.debug(
+                "[%s] Начало вычисления метрики %s для вопроса: '%s'",
+                metric_id,
                 metric_name,
                 sample.user_input,
-                sample.response,
-                [c[:200] for c in sample.retrieved_contexts],
             )
 
-            # Вызов метрики
-            METRIC_TIMEOUT_SEC = 90  # Таймаут для метрики в секундах (1.5 минуты)
 
+            METRIC_TIMEOUT_SEC = 360
+            # Запуск с таймаутом
             try:
                 score = await asyncio.wait_for(
                     metric.single_turn_ascore(sample), timeout=METRIC_TIMEOUT_SEC
                 )
+                # Проверка, если возвращено корутиной
+                if asyncio.iscoroutine(score):
+                    score = await score
             except asyncio.TimeoutError:
                 logger.warning(
-                    "Метрика %s не успела завершиться за %s секунд", metric_name, METRIC_TIMEOUT_SEC
+                    "[%s] Метрика %s превысила таймаут (%s сек)",
+                    metric_id,
+                    metric_name,
+                    METRIC_TIMEOUT_SEC,
                 )
                 return metric_name, None
 
-            # Проверяем — корутина ли это
-            if asyncio.iscoroutine(score):
-                score = await score
 
-            if score is None or score == 0:
-                logger.warning(
-                    "Метрика %s вернула None или 0. Sample: question='%s', response='%s', reference='%s', retrieved_contexts=%s",
-                    metric_name,
-                    sample.user_input,
-                    sample.response,
-                    sample.reference[:200] if sample.reference else None,
-                    [c[:200] for c in sample.retrieved_contexts],
-                )
 
             result_value = float(score) if score is not None else None
-            logger.info("Metric %s -> %s", metric_name, result_value)
+            duration = time.perf_counter() - start_time
+
+            log_metric_result(metric_id, metric_name, result_value, duration, sample)
+
             return metric_name, result_value
 
         except OutputParserException as e:
-            # Специальный случай: метрика не смогла распарсить JSON-ответ модели
             logger.warning(
-                "Метрика %s не смогла распарсить JSON-ответ: %s",
+                "[%s] Ошибка парсинга JSON в метрике %s: %s",
+                metric_id,
                 metric_name,
                 e,
             )
             return metric_name, None
 
         except Exception as e:
-            # Все остальные ошибки
-            logger.exception("Ошибка в метрике %s: %s", metric_name, e)
+            logger.exception(
+                "[%s] Ошибка в метрике %s: %s",
+                metric_id,
+                metric_name,
+                e,
+                exc_info=True,
+            )
             return metric_name, None
 
     async def run_all_metrics():
-        """Асинхронно выполняет все метрики последовательно или параллельно."""
-        if semaphore is None:
-            # Параллельный запуск всех метрик
-            tasks = [run_metric_async(metric) for metric in metrics]
-            return await asyncio.gather(*tasks)
-        else:
-            # Ограничение параллелизма
-            async def run_with_semaphore(metric):
+        """Асинхронно выполняет все метрики (параллельно или с семафором)."""
+        if semaphore:
+            async def limited(metric):
                 async with semaphore:
                     return await run_metric_async(metric)
-            tasks = [run_with_semaphore(metric) for metric in metrics]
-            return await asyncio.gather(*tasks)
+            tasks = [limited(metric) for metric in metrics]
+        else:
+            tasks = [run_metric_async(metric) for metric in metrics]
 
-    # Синхронно вызываем весь асинхронный пайплайн
-    metric_results = asyncio.run(run_all_metrics())
-    results = dict(metric_results)
+        return await asyncio.gather(*tasks)
 
-    return results
+    metric_results = await run_all_metrics()
+    return dict(metric_results)
+
+
+def log_metric_result(metric_id, metric_name, result_value, duration, sample):
+    """Логирует результат метрики в зависимости от типа значения."""
+    ref_snippet = sample.reference[:200] if sample.reference else None
+
+    if result_value is None:
+        logger.warning(
+            "[%s] Получен ответ от метрики %s: None (за %.2f сек). ",
+            metric_id,
+            metric_name,
+            duration)
+    elif result_value == 0:
+        logger.info(
+            "[%s] Получен ответ от метрики %s: 0 (за %.2f сек). "
+            "Sample: question='%s', response='%s', reference='%s'",
+            metric_id,
+            metric_name,
+            duration,
+            sample.user_input,
+            sample.response,
+            ref_snippet,
+        )
+    else:
+        logger.info(
+            "[%s] Получен ответ от метрики %s: %.4f (за %.2f сек). "
+            "Sample: question='%s', response='%s', reference='%s'",
+            metric_id,
+            metric_name,
+            result_value,
+            duration,
+            sample.user_input,
+            sample.response,
+            ref_snippet,
+        )
+
