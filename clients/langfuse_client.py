@@ -11,6 +11,8 @@ os.environ.update({
 
 })
 
+print(f"HOST:{LANGFUSE_HOST}")
+
 langfuse = get_client()
 
 if not langfuse.auth_check():

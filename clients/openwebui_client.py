@@ -8,7 +8,6 @@ proxies = {"http": None, "https": None}
 
 async def call_openwebui_async(question: str, system_prompt: str):
     logger.info("→ Запрос к OpenWebUI: %s", question)
-    logger.info("→ Токкееен: %s", OPENWEBUI_TOKEN)
 
     headers = {
         "Authorization": f"Bearer {OPENWEBUI_TOKEN}",

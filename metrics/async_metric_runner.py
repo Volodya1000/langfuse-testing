@@ -4,8 +4,6 @@ from logger_config import logger
 
 
 def score_sample_with_metrics(sample, metrics, semaphore=None):
-    results = {}
-
     async def run_metric_async(metric):
         """Асинхронный вызов одной метрики с безопасной обработкой ошибок."""
         metric_name = metric.__class__.__name__
@@ -19,7 +17,17 @@ def score_sample_with_metrics(sample, metrics, semaphore=None):
             )
 
             # Вызов метрики
-            score = metric.single_turn_ascore(sample)
+            METRIC_TIMEOUT_SEC = 90  # Таймаут для метрики в секундах (1.5 минуты)
+
+            try:
+                score = await asyncio.wait_for(
+                    metric.single_turn_ascore(sample), timeout=METRIC_TIMEOUT_SEC
+                )
+            except asyncio.TimeoutError:
+                logger.warning(
+                    "Метрика %s не успела завершиться за %s секунд", metric_name, METRIC_TIMEOUT_SEC
+                )
+                return metric_name, None
 
             # Проверяем — корутина ли это
             if asyncio.iscoroutine(score):
