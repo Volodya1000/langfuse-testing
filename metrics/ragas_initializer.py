@@ -1,8 +1,15 @@
 from ragas.metrics import (
-    Faithfulness, ResponseRelevancy, LLMContextPrecisionWithReference,
-    LLMContextRecall
+    Faithfulness,
+    ContextRecall,
+    ContextPrecision,
+    ResponseRelevancy,
+    AnswerRelevancy,
+    LLMContextPrecisionWithReference,
+    LLMContextRecall,
+    AnswerCorrectness,
+    AnswerSimilarity,
+    FactualCorrectness
 )
-from ragas.metrics._factual_correctness import FactualCorrectness
 from ragas.run_config import RunConfig
 from ragas.metrics.base import MetricWithLLM, MetricWithEmbeddings
 
@@ -23,9 +30,14 @@ def init_ragas_metrics(metrics, llm, embeddings):
 def get_default_metrics():
     metrics = [
         Faithfulness(),
+        ContextRecall(),
+        ContextPrecision(),
         ResponseRelevancy(),
+        AnswerRelevancy(),
         LLMContextPrecisionWithReference(),
         LLMContextRecall(),
+        AnswerCorrectness(),
+        AnswerSimilarity(),
         FactualCorrectness()
     ]
     return metrics
