@@ -2,8 +2,9 @@ import os
 from dotenv import load_dotenv
 from pathlib import Path
 
-load_dotenv(dotenv_path=Path(__file__).parent.parent / ".env")
+load_dotenv(dotenv_path=Path(__file__).parent / ".env")
 
+print(f"Путь {Path(__file__).parent}")
 LOG_LEVEL = os.getenv("LOG_LEVEL", "INFO").upper()
 
 LOG_TO_FILE =  os.getenv("LOG_TO_FILE")
