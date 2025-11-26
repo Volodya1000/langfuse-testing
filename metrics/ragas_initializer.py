@@ -1,18 +1,10 @@
 from ragas.metrics import (
-    Faithfulness,
-    ContextRecall,
-    ContextPrecision,
-    ResponseRelevancy,
-    AnswerRelevancy,
-    LLMContextPrecisionWithReference,
-    LLMContextRecall,
-    AnswerCorrectness,
-    AnswerSimilarity,
-    FactualCorrectness
+    Faithfulness, ContextRecall, ContextPrecision, ResponseRelevancy,
+    AnswerRelevancy, LLMContextPrecisionWithReference, LLMContextRecall,
+    AnswerCorrectness, AnswerSimilarity, FactualCorrectness
 )
 from ragas.run_config import RunConfig
 from ragas.metrics.base import MetricWithLLM, MetricWithEmbeddings
-
 from logger_config import logger
 
 def init_ragas_metrics(metrics, llm, embeddings):
@@ -28,7 +20,7 @@ def init_ragas_metrics(metrics, llm, embeddings):
             logger.exception("Ошибка инициализации метрики %s: %s", metric.__class__.__name__, e)
 
 def get_default_metrics():
-    metrics = [
+    return [
         Faithfulness(),
         ContextRecall(),
         ContextPrecision(),
@@ -40,4 +32,3 @@ def get_default_metrics():
         AnswerSimilarity(),
         FactualCorrectness()
     ]
-    return metrics

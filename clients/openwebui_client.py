@@ -1,36 +1,52 @@
-import asyncio
-import requests
-from config import OPENWEBUI_URL, OPENWEBUI_TOKEN, OPENWEBUI_MODEL
-from logger_config import logger
+import httpx
 import time
+from config import settings
+from logger_config import logger
 
-proxies = {"http": None, "https": None}
 
-async def call_openwebui_async(question: str, system_prompt: str):
-    logger.info("→ Запрос к OpenWebUI: %s", question)
+async def call_openwebui_async(question: str, system_prompt: str, log_prefix: str = ""):
+    """
+    Асинхронный вызов OpenWebUI API.
+    """
+    # Добавляем пробел к префиксу, если он есть
+    prefix = f"{log_prefix} " if log_prefix else ""
+
+    # logger.debug(f"{prefix}→ Sending Request...") # Можно раскомментировать для отладки
 
     headers = {
-        "Authorization": f"Bearer {OPENWEBUI_TOKEN}",
+        "Authorization": f"Bearer {settings.infra.openwebui_token}",
         "Content-Type": "application/json"
     }
+
     payload = {
-        "model": OPENWEBUI_MODEL,
+        "model": settings.current.openwebui_model,
         "messages": [
             {"role": "system", "content": system_prompt},
             {"role": "user", "content": question}
         ]
     }
 
-    def _post():
-        start_time = time.perf_counter()
-        r = requests.post(OPENWEBUI_URL, headers=headers, json=payload, proxies=proxies, timeout=1000)
-        r.raise_for_status()
-        elapsed = time.perf_counter() - start_time
-        logger.info("⏱ Время ответа OpenWebUI: %.3f секунд", elapsed)
-        return r.json(), elapsed  # возвращаем ответ и время
+    start_time = time.perf_counter()
 
-    try:
-        return await asyncio.to_thread(_post)
-    except Exception as e:
-        logger.exception("Ошибка при вызове OpenWebUI: %s", e)
-        raise
+    async with httpx.AsyncClient(timeout=300.0) as client:
+        try:
+            response = await client.post(
+                settings.infra.openwebui_url,
+                headers=headers,
+                json=payload
+            )
+            response.raise_for_status()
+
+            elapsed = time.perf_counter() - start_time
+
+            # Лог с префиксом!
+            logger.info(f"{prefix}⏱ OpenWebUI ответил за {elapsed:.3f} сек")
+
+            return response.json(), elapsed
+
+        except httpx.HTTPStatusError as e:
+            logger.error(f"{prefix}HTTP Error: {e.response.status_code}")
+            raise
+        except Exception as e:
+            logger.exception(f"{prefix}Connection Error: {e}")
+            raise
