@@ -1,5 +1,7 @@
 import numpy as np
 from typing import List
+
+from langchain_ollama import OllamaEmbeddings
 from ollama import AsyncClient
 
 class OllamaAsyncAdapter:
