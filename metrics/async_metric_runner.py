@@ -1,34 +1,42 @@
 import asyncio
-from langchain_core.exceptions import OutputParserException
-from logger_config import logger
 import time
+from langchain_core.exceptions import OutputParserException
+from tenacity import retry, wait_fixed, stop_after_attempt, retry_if_exception_type
+from logger_config import logger
+
+@retry(
+    wait=wait_fixed(20),
+    stop=stop_after_attempt(3),
+    retry=retry_if_exception_type(OutputParserException)
+)
+async def _compute_score_with_retry(metric, sample, timeout_sec):
+    """
+    Выполняет вычисление метрики с ограничением по времени.
+    Если возникнет OutputParserException, tenacity перезапустит эту функцию.
+    """
+    # Вычисляем score с таймаутом
+    score = await asyncio.wait_for(
+        metric.single_turn_ascore(sample),
+        timeout=timeout_sec
+    )
+
+    # Если вернулась корутина (иногда бывает в старых версиях либ), эвейтим её
+    if asyncio.iscoroutine(score):
+        score = await score
+
+    return score
 
 
 async def score_sample_with_metrics(sample, metrics, log_prefix: str = ""):
-    """
-    Асинхронная версия вычисления всех метрик для одного sample.
-    log_prefix: Идентификатор элемента для логов.
-    """
     prefix = f"{log_prefix} " if log_prefix else ""
 
     async def run_metric_async(metric):
         metric_name = metric.__class__.__name__
         start_time = time.perf_counter()
+        METRIC_TIMEOUT_SEC = 360
 
         try:
-            METRIC_TIMEOUT_SEC = 360
-
-            # logger.debug(f"{prefix}[{metric_name}] Calculating...")
-
-            try:
-                score = await asyncio.wait_for(
-                    metric.single_turn_ascore(sample), timeout=METRIC_TIMEOUT_SEC
-                )
-                if asyncio.iscoroutine(score):
-                    score = await score
-            except asyncio.TimeoutError:
-                logger.warning(f"{prefix}[{metric_name}] ⏳ Timeout ({METRIC_TIMEOUT_SEC}s)")
-                return metric_name, None
+            score = await _compute_score_with_retry(metric, sample, METRIC_TIMEOUT_SEC)
 
             result_value = float(score) if score is not None else None
             duration = time.perf_counter() - start_time
@@ -36,9 +44,17 @@ async def score_sample_with_metrics(sample, metrics, log_prefix: str = ""):
             log_metric_result(prefix, metric_name, result_value, duration)
             return metric_name, result_value
 
-        except OutputParserException as e:
-            logger.warning(f"{prefix}[{metric_name}] ⚠️ JSON Parse Error")
+        except asyncio.TimeoutError:
+            # Таймаут обрабатываем отдельно (обычно его не ретраят тем же способом,
+            # либо ретрай уже внутри _compute_score_with_retry отработал свое время)
+            logger.warning(f"{prefix}[{metric_name}] ⏳ Timeout ({METRIC_TIMEOUT_SEC}s)")
             return metric_name, None
+
+        except OutputParserException:
+            # Сюда мы попадем ТОЛЬКО если все 3 попытки (stop_after_attempt(3)) завершились ошибкой
+            logger.warning(f"{prefix}[{metric_name}] ⚠️ JSON Parse Error (Failed after retries)")
+            return metric_name, None
+
         except Exception as e:
             logger.exception(f"{prefix}[{metric_name}] ❌ Error: {e}")
             return metric_name, None
@@ -54,8 +70,6 @@ def log_metric_result(prefix, metric_name, result_value, duration):
     if result_value is None:
         pass
     else:
-        # Теперь лог выглядит так:
-        # [Item 5 | Что такое корр...] [AnswerSimilarity] Score: 0.85 (Time: 1.2s)
         logger.info(
             f"{prefix}[{metric_name}] Score: {result_value:.4f} (Time: {duration:.2f}s)"
         )
