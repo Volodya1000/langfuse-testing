@@ -6,9 +6,16 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 # Путь к .env (на один уровень выше папки settings)
 ENV_PATH = Path(__file__).parent.parent / ".env"
 
+print("--- ЗАГРУЗКА ИЗМЕНЕННОГО LOGSETTINGS ---")
 class LogSettings(BaseSettings):
     model_config = SettingsConfigDict(env_file=ENV_PATH, extra="ignore")
+
+    # Уровень логов
     level: str = Field(default="INFO", validation_alias="LOG_LEVEL")
+
+    # --- ДОБАВЬТЕ ЭТИ ДВЕ СТРОКИ ---
+    to_file: bool = Field(default=False, validation_alias="LOG_TO_FILE")
+    file_path: Optional[str] = Field(default="app.log", validation_alias="LOG_FILE_PATH")
 
 class InfrastructureSettings(BaseSettings):
     """Настройки хостов, портов и ключей"""

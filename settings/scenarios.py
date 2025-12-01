@@ -33,7 +33,7 @@ class TestingScenario(BaseModel):
 SCENARIO_REGISTRY: Dict[str, TestingScenario] = {
 
     "base": TestingScenario(
-        description="Base test local",
+        description="Запуск после загрузки в weaviate 9 документов и добавления в датасет вопросов",
         dataset_name="simple_questions",
         openwebui_model="gtotestmodel",
     ),

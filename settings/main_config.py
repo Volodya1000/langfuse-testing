@@ -9,7 +9,6 @@ from .scenarios import SCENARIO_REGISTRY, TestingScenario
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=ENV_PATH, extra="ignore")
 
-    # --- ИСПРАВЛЕНИЕ: Убрали нижнее подчеркивание в начале имени ---
     # Это поле читает значение SCENARIO из .env файла
     default_scenario_name: str = Field(default="base", validation_alias="SCENARIO")
 

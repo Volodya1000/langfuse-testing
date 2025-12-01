@@ -44,19 +44,33 @@ console_handler = logging.StreamHandler(sys.stdout)
 console_handler.setFormatter(ColoredFormatter(LOG_FORMAT))
 logger.addHandler(console_handler)
 
+# Вывод отладочной информации (можно убрать, когда всё заработает)
+print(f"DEBUG INFO: Log settings loaded from {settings.log.__class__.__module__}")
+
 # --- 2. Обработчик для файла (обычный текст) ---
-if settings.log.to_file:
-    # Определяем путь: если задан в конфиге - берем его, иначе "app.log" в корне
-    log_path = settings.log.file_path if settings.log.file_path else Path("app.log")
+
+# ИСПОЛЬЗУЕМ БЕЗОПАСНОЕ ПОЛУЧЕНИЕ НАСТРОЕК (getattr)
+# Это предотвращает ошибку AttributeError, если в классе настроек нет этих полей
+should_log_to_file = getattr(settings.log, "to_file", False)
+configured_path = getattr(settings.log, "file_path", "app.log")
+
+if should_log_to_file:
+    # Если путь пустой или None, используем дефолтный
+    raw_path = configured_path if configured_path else "app.log"
+    log_path = Path(raw_path)
 
     try:
-        # Создаем папку для логов, если её нет (например, logs/app.log)
-        if log_path.parent.name:  # Если путь содержит директории
-            log_path.parent.mkdir(parents=True, exist_ok=True)
+        # Создаем папку для логов, если путь содержит директории (например logs/app.log)
+        # resolve().parent гарантирует получение родительской папки даже для относительных путей
+        if log_path.parent:
+            log_path.resolve().parent.mkdir(parents=True, exist_ok=True)
 
         file_handler = logging.FileHandler(log_path, encoding="utf-8")
         file_handler.setFormatter(logging.Formatter(LOG_FORMAT))
         logger.addHandler(file_handler)
+
+        # Выводим подтверждение в консоль
+        print(f"{COLOR_MAP['INFO']}Логирование в файл включено: {log_path.resolve()}{RESET}")
+
     except Exception as e:
-        # Если не удалось создать файл (нет прав и т.д.), пишем в консоль ошибку, но не падаем
         print(f"{COLOR_MAP['ERROR']}Ошибка создания лог-файла по пути {log_path}: {e}{RESET}")
