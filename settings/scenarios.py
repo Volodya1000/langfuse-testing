@@ -33,13 +33,13 @@ class TestingScenario(BaseModel):
 SCENARIO_REGISTRY: Dict[str, TestingScenario] = {
 
     "base": TestingScenario(
-        description="Запуск после загрузки в weaviate 9 документов и добавления в датасет вопросов",
+        description="Тест стандартного rag owui",
         dataset_name="simple_questions",
         openwebui_model="gtotestmodel",
     ),
 
     "weaviate": TestingScenario(
-        description="Тест Weaviate RAG",
+        description="после загрузки в weaviate 9 документов",
         dataset_name="simple_questions_for_each_document",
         openwebui_model="weaviate_rag_json",
         ollama_model="saiga_llama3_8b:latest"
