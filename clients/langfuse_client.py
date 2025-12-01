@@ -2,8 +2,8 @@ import os
 import sys
 from langfuse import get_client
 from langfuse.api.resources.commons.errors.unauthorized_error import UnauthorizedError
-from config import settings
-from logger_config import logger
+from settings.logger_config import logger
+from settings import settings
 
 # Получаем значения из настроек
 pk = settings.infra.langfuse_public_key or ""

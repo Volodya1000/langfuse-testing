@@ -7,7 +7,7 @@ warnings.filterwarnings("ignore", message=".*LangchainLLMWrapper is deprecated.*
 warnings.filterwarnings("ignore", category=DeprecationWarning)
 
 from settings import settings
-from logger_config import logger
+from settings.logger_config import logger
 
 from clients.langfuse_client import langfuse
 from langchain_ollama import ChatOllama

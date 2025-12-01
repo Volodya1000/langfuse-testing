@@ -7,11 +7,10 @@ from ragas import SingleTurnSample
 from clients.langfuse_client import langfuse
 from clients.openwebui_client import call_openwebui_async
 from metrics.async_metric_runner import score_sample_with_metrics
+from settings import settings
 from utils.context_extrcation import extract_retrieved_contexts
 from utils.dataset_utils import filter_active_items, validate_dataset_item
-
-from config import settings
-from logger_config import logger
+from settings.logger_config import logger
 
 
 async def process_single_item(

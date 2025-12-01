@@ -1,6 +1,6 @@
 
 from langchain_community.chat_models import ChatOllama
-from logger_config import logger
+from settings.logger_config import logger
 
 async def test_ollama(ollama_llm: ChatOllama):
     """Проверка работоспособности Ollama перед запуском тестов."""

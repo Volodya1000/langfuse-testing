@@ -1,8 +1,7 @@
-from typing import List, Any, Optional
+from typing import List, Any
 
 from langfuse._client.datasets import DatasetItemClient
-from langfuse.api import DatasetItem
-from logger_config import logger
+from settings.logger_config import logger
 
 def filter_active_items(items: List[Any]) -> List[Any]:
     """

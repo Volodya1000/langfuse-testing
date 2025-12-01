@@ -2,8 +2,9 @@ import httpx
 import time
 import json
 from typing import Dict, Any, Tuple
-from config import settings
-from logger_config import logger
+from settings.logger_config import logger
+from settings import settings
+
 
 async def call_openwebui_async(question: str, system_prompt: str, log_prefix: str = "") -> Tuple[Dict[str, Any], float]:
     """

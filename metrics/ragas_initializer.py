@@ -5,7 +5,7 @@ from ragas.metrics import (
 )
 from ragas.run_config import RunConfig
 from ragas.metrics.base import MetricWithLLM, MetricWithEmbeddings
-from logger_config import logger
+from settings.logger_config import logger
 
 def init_ragas_metrics(metrics, llm, embeddings):
     run_config = RunConfig()

@@ -1,5 +1,5 @@
 from typing import Any, Dict, List
-from logger_config import logger
+from settings.logger_config import logger
 
 def log_json_full_structure(data: Any, log_prefix: str = "", indent: str = "", max_items: int = 5):
     """

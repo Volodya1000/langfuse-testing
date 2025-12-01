@@ -2,7 +2,7 @@ import asyncio
 import time
 from langchain_core.exceptions import OutputParserException
 from tenacity import retry, wait_fixed, stop_after_attempt, retry_if_exception_type
-from logger_config import logger
+from settings.logger_config import logger
 
 @retry(
     wait=wait_fixed(20),

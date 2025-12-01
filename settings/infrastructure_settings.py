@@ -3,19 +3,8 @@ from typing import Optional
 from pydantic import Field, computed_field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-# Путь к .env (на один уровень выше папки settings)
 ENV_PATH = Path(__file__).parent.parent / ".env"
 
-print("--- ЗАГРУЗКА ИЗМЕНЕННОГО LOGSETTINGS ---")
-class LogSettings(BaseSettings):
-    model_config = SettingsConfigDict(env_file=ENV_PATH, extra="ignore")
-
-    # Уровень логов
-    level: str = Field(default="INFO", validation_alias="LOG_LEVEL")
-
-    # --- ДОБАВЬТЕ ЭТИ ДВЕ СТРОКИ ---
-    to_file: bool = Field(default=False, validation_alias="LOG_TO_FILE")
-    file_path: Optional[str] = Field(default="app.log", validation_alias="LOG_FILE_PATH")
 
 class InfrastructureSettings(BaseSettings):
     """Настройки хостов, портов и ключей"""
@@ -26,7 +15,11 @@ class InfrastructureSettings(BaseSettings):
     # Langfuse
     langfuse_public_key: Optional[str] = Field(default=None, validation_alias="LANGFUSE_PUBLIC_KEY")
     langfuse_secret_key: Optional[str] = Field(default=None, validation_alias="LANGFUSE_SECRET_KEY")
-    langfuse_host: str = Field(default="http://localhost:3000", validation_alias="LANGFUSE_HOST")
+
+    # 1. Добавляем порт (он нужен для вычисления)
+    langfuse_port: Optional[int] = Field(default=3000, validation_alias="LANGFUSE_PORT")
+
+    # 2. УДАЛЯЕМ старое поле langfuse_host = Field(...), чтобы не было конфликта имен!
 
     # OpenWebUI & Ollama
     openwebui_token: Optional[str] = Field(default=None, validation_alias="OPENWEBUI_TOKEN")
@@ -43,3 +36,11 @@ class InfrastructureSettings(BaseSettings):
     @property
     def openwebui_url(self) -> str:
         return f"http://{self.base_host}:3003/api/chat/completions"
+
+    # 3. Теперь создаем вычисляемое поле с тем же именем
+    @computed_field
+    @property
+    def langfuse_host(self) -> str:
+        # Если порт есть, добавляем двоеточие, иначе пустая строка
+        port_suffix = f":{self.langfuse_port}" if self.langfuse_port else ""
+        return f"http://{self.base_host}{port_suffix}"

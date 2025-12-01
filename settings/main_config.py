@@ -2,7 +2,8 @@ from datetime import datetime
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-from .infrastructure_settings import InfrastructureSettings, LogSettings, ENV_PATH
+from .infrastructure_settings import InfrastructureSettings, ENV_PATH
+from .log_settings import LogSettings
 from .scenarios import SCENARIO_REGISTRY, TestingScenario
 
 
