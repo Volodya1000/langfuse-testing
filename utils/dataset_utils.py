@@ -8,6 +8,9 @@ def filter_active_items(items: List[Any]) -> List[Any]:
     Фильтрует активные элементы из списка, пропуская архивированные.
 
     """
+    if not items:
+        logger.warning("⚠️ dataset.items пустой. Фильтровать нечего.")
+        return []
     logger.debug("Полная структура first_item: %s", items[0].__dict__)
     active_items = []
     for item in items:

@@ -55,13 +55,12 @@ class Settings(BaseSettings):
     @property
     def generated_run_name(self) -> str:
         scen = self.current
-
         parts = [
-            scen.openwebui_model,  # Модель из конфига
-            scen.safe_description  # Очищенное описание
+            scen.openwebui_model,
+            scen.safe_description,
+            datetime.now().strftime("%Y%m%d_%H%M")
         ]
-
-        return "__".join(parts)
+        return "_".join(parts)
 
 
 settings = Settings()

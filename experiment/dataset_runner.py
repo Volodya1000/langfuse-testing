@@ -65,6 +65,8 @@ async def process_single_item(
             preview_response = completion_text.replace("\n", " ")
             logger.info(f"{short_id} 💬 ОТВЕТ: '{preview_response}'")
 
+            logger.info(f"{short_id} ЭТАЛОННЫЙ ОТВЕТ: '{item.expected_output}'")
+
             # Логируем в Langfuse
             langfuse.update_current_trace(input=question_text, output=completion_text)
             root_span.score_trace(name="open_webui_response_time", value=response_time)

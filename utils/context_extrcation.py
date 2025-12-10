@@ -88,5 +88,5 @@ def extract_retrieved_contexts(response: Dict[str, Any], log_prefix: str = "") -
             logger.warning(f"{log_prefix} Не удалось обработать элемент документа с непредвиденным типом.")
             log_json_full_structure(doc, log_prefix=log_prefix, max_items=5)
 
-    logger.info(f"{log_prefix} Получен контекст (кол-во фрагментов): {len(contexts)}")
+    logger.debug(f"{log_prefix} Получен контекст (кол-во фрагментов): {len(contexts)}")
     return contexts

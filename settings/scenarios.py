@@ -44,6 +44,12 @@ SCENARIO_REGISTRY: Dict[str, TestingScenario] = {
         openwebui_model="weaviate_rag_json",
         ollama_model="saiga_llama3_8b:latest"
     ),
+    "weaviate": TestingScenario(
+        description="оценщик qwen te 9 документов",
+        dataset_name="simple_questions_for_each_document",
+        openwebui_model="weaviate_rag_json",
+        ollama_model="qwen2.5:14b-instruct"
+    ),
 
     # Пример нового сценария
     "custom": TestingScenario(
