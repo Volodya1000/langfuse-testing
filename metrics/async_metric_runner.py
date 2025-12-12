@@ -41,7 +41,7 @@ async def score_sample_with_metrics(sample, metrics, log_prefix: str = ""):
             result_value = float(score) if score is not None else None
             duration = time.perf_counter() - start_time
 
-            #log_metric_result(prefix, metric_name, result_value, duration)
+            log_metric_result(prefix, metric_name, result_value, duration)
             return metric_name, result_value
 
         except asyncio.TimeoutError:
