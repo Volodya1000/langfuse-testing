@@ -116,15 +116,52 @@ async def run_experiment_async(
 
     logger.info("Всего элементов: %d. Активных: %d", len(dataset.items), len(active_items))
 
-    sem = asyncio.Semaphore(settings.infra.concurrency_limit)
+    # Определяем задачу
+    async def task(item):  # item — это DatasetItem
+        short_id = f"[Item {item.id or 'unknown'}]"  # или используйте индекс, если нужен
 
-    tasks = []
-    # Нумеруем задачи, чтобы получить [Item 1], [Item 2] и т.д.
-    for i, item in enumerate(active_items, start=1):
-        tasks.append(
-            process_single_item(item, i, experiment_name, system_prompt, metrics, sem)
-        )
+        logger.info(f"{short_id} ▶ ЗАПУСК. Вопрос: '{item.input}'")
 
-    await asyncio.gather(*tasks)
+        if not validate_dataset_item(item):
+            logger.warning(f"{short_id} ⚠️ Пропущен (ошибка валидации)")
+            return
 
-    logger.info("Эксперимент '%s' завершён.", experiment_name)
+        try:
+            # Ваш вызов LLM
+            response_data, response_time = await call_openwebui_async(
+                item.input,  # было: question_text = item.input
+                system_prompt,
+                log_prefix=short_id
+            )
+
+            completion_text = response_data["choices"][0]["message"]["content"].strip()
+
+            logger.info(f"{short_id} 💬 ОТВЕТ: '{completion_text[:200]}...'")
+            logger.info(f"{short_id} ЭТАЛОННЫЙ ОТВЕТ: '{item.expected_output}'")
+
+
+            # Ragas
+            sample = SingleTurnSample(
+                user_input=item.input,
+                response=completion_text,
+                retrieved_contexts=extract_retrieved_contexts(response_data, log_prefix=short_id),
+                reference=str(item.expected_output)
+            )
+
+            scores = await score_sample_with_metrics(sample, metrics, log_prefix=short_id)
+
+            for metric_name, metric_value in scores.items():
+                if metric_value is not None:
+                    # В v4 можно использовать item.score(...) или trace.score
+                    pass  # сейчас scores сохраняются через ваш код
+
+        except Exception as e:
+            logger.error(f"{short_id} ❌ Ошибка: {e}")
+
+    result = dataset.run_experiment(
+        name=experiment_name,
+        description="Тест apha graphrag",
+        task=task,
+    )
+
+    logger.info("Эксперимент '%s' завершён. Результат: %s", experiment_name, result)

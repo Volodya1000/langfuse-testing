@@ -20,6 +20,8 @@ class InfrastructureSettings(BaseSettings):
     # OpenWebUI & Ollama
     openwebui_token: Optional[str] = Field(default=None, validation_alias="OPENWEBUI_TOKEN")
 
+    openwebui_port: int = Field(default=3000, validation_alias="OPENWEBUI_PORT")
+
     # Ключ может быть None (для локальной работы) или строкой (для облака)
     ollama_api_key: Optional[str] = Field(default=None, validation_alias="OLLAMA_API_KEY")
 
@@ -35,7 +37,7 @@ class InfrastructureSettings(BaseSettings):
     @computed_field
     @property
     def openwebui_url(self) -> str:
-        return f"http://{self.base_host}:3003/api/chat/completions"
+        return f"http://{self.base_host}:{self.openwebui_port}/api/chat/completions"
 
     @computed_field
     @property
