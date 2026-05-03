@@ -28,9 +28,11 @@ class TestingScenario(BaseModel):
 SCENARIO_REGISTRY: Dict[str, TestingScenario] = {
 
     "base": TestingScenario(
-        description="Тест стандартного rag owui",
-        dataset_name="simple_questions",
-        openwebui_model="gtotestmodel",
+        description="Тест apha graphrag",
+        dataset_name="simple",
+        openwebui_model="graphrag_pipeline",
+        ollama_model="gpt-oss:120b",
+        ollama_url="https://ollama.com"
     ),
 
     # Локальный сценарий

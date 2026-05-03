@@ -1,7 +1,8 @@
 import os
 import sys
 from langfuse import get_client
-from langfuse.api.resources.commons.errors.unauthorized_error import UnauthorizedError
+from langfuse.api import UnauthorizedError
+
 from settings.logger_config import logger
 from settings import settings
 

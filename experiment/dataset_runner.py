@@ -1,7 +1,6 @@
 import asyncio
 from typing import List, Any
 
-from langfuse._client.datasets import DatasetItemClient
 from ragas import SingleTurnSample
 
 from clients.langfuse_client import langfuse
@@ -14,7 +13,7 @@ from settings.logger_config import logger
 
 
 async def process_single_item(
-        item: DatasetItemClient,
+        item,
         index: int,
         experiment_name: str,
         system_prompt: str,
@@ -25,7 +24,7 @@ async def process_single_item(
     Обрабатывает один элемент датасета.
     """
     async with semaphore:
-        question_text = item.input.get("question", "")
+        question_text = item.input
 
         # 1. Генерируем КОРОТКИЙ идентификатор для всех логов
         # Теперь это просто номер, без текста вопроса

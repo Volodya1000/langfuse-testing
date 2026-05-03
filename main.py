@@ -29,7 +29,7 @@ from experiment.dataset_runner import run_experiment_async
 async def async_main():
     # 1. Настройка сценария
     # Указываем имя сценария из SCENARIO_REGISTRY
-    target_scenario = "weaviate_local" #"weaviate_cloud"  # или "weaviate_local"
+    target_scenario = "base" #"weaviate_cloud"  # или "weaviate_local"
     settings.set_scenario(target_scenario)
 
     run_name = settings.generated_run_name

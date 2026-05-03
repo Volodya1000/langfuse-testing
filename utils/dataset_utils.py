@@ -1,6 +1,4 @@
 from typing import List, Any
-
-from langfuse._client.datasets import DatasetItemClient
 from settings.logger_config import logger
 
 def filter_active_items(items: List[Any]) -> List[Any]:
@@ -22,7 +20,7 @@ def filter_active_items(items: List[Any]) -> List[Any]:
 
 
 
-def validate_dataset_item(item:DatasetItemClient) -> bool:
+def validate_dataset_item(item) -> bool:
     """
     Проверяет, что у объекта есть поле 'question'.
     Возвращает True, если поле есть, иначе False.
