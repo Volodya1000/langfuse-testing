@@ -43,50 +43,24 @@ def log_json_full_structure(data: Any, log_prefix: str = "", indent: str = "", m
     else:
         logger.debug(f"{current_prefix}Value type: {type(data).__name__}, repr: {str(data)[:50]}")
 
-
 def extract_retrieved_contexts(response: Dict[str, Any], log_prefix: str = "") -> List[str]:
-    """
-    Извлекает контексты.
-    log_prefix: Строка вида "[Item 1]" для логов.
-    """
-    # Для отладки структуры, если нужно (можно закомментировать, если мешает)
-    # logger.debug(f"{log_prefix} Структура response:")
-    # log_json_full_structure(response, log_prefix=log_prefix, max_items=5)
+    sources = response.get("sources",[])
 
-    if not response:
-        logger.warning(f"{log_prefix} ⚠️ Словарь ответа OpenWebUI пуст.")
-        return []
-
-    sources = response.get("sources", [])
     if not sources:
-        # Это частая ситуация, понизим уровень до DEBUG или INFO, если это не критично
-        # или оставим WARNING, если контекст обязателен
-        logger.warning(f"{log_prefix} ⚠️ Ключ 'sources' отсутствует или пуст.")
+        logger.warning(f"{log_prefix} ⚠️ Ключ 'sources' отсутствует или пуст в ответе GraphRAG API.")
         return []
 
-    first_source = sources[0]
+    contexts: List[str] =[]
 
-    # Берем документы из first_source
-    retrieved_documents = first_source.get("document", [])
-    if not retrieved_documents:
-        logger.warning(f"{log_prefix} ⚠️ Ключ 'document' отсутствует или пуст в sources[0].")
-        return []
+    for src in sources:
+        # Ищем текст чанка в ключах, которые возвращает ваш бэкенд.
+        # Замените 'text' на тот ключ, в котором FastAPI реально отдает текст найденного абзаца
+        content = src.get("text") or src.get("content") or src.get("page_content")
 
-    contexts: List[str] = []
-
-    for doc in retrieved_documents:
-        if isinstance(doc, str):
-            contexts.append(doc)
-        elif isinstance(doc, dict):
-            content = doc.get('page_content')
-            if content:
-                contexts.append(str(content))
-            else:
-                logger.warning(f"{log_prefix} Не найден ключ с содержимым в объекте документа.")
-                log_json_full_structure(doc, log_prefix=log_prefix, max_items=5)
+        if content:
+            contexts.append(str(content))
         else:
-            logger.warning(f"{log_prefix} Не удалось обработать элемент документа с непредвиденным типом.")
-            log_json_full_structure(doc, log_prefix=log_prefix, max_items=5)
+            logger.warning(f"{log_prefix} ⚠️ В источнике {src.get('filename')} нет ключа с текстом! Ragas получит пустой контекст.")
 
     logger.debug(f"{log_prefix} Получен контекст (кол-во фрагментов): {len(contexts)}")
     return contexts

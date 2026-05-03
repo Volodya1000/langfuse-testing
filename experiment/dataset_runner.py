@@ -2,6 +2,7 @@ import asyncio
 from typing import List, Any
 from ragas import SingleTurnSample
 
+from clients.graph_rag_clinet import call_graphrag_async
 from clients.langfuse_client import langfuse
 from clients.openwebui_client import call_openwebui_async
 from metrics.async_metric_runner import score_sample_with_metrics
@@ -19,9 +20,8 @@ async def task(item, system_prompt: str, metrics: List[Any]):
         return None
 
     try:
-        response_data, response_time = await call_openwebui_async(
-            item.input, system_prompt, log_prefix=short_id
-        )
+        response_data, response_time = await call_graphrag_async(item.input, system_prompt, log_prefix=short_id)
+
 
         completion_text = response_data["choices"][0]["message"]["content"].strip()
 
@@ -38,9 +38,6 @@ async def task(item, system_prompt: str, metrics: List[Any]):
 
         scores = await score_sample_with_metrics(sample, metrics, log_prefix=short_id)
 
-        # === ИСПРАВЛЕНИЕ 1: Правильное получение trace_id ===
-        # Теперь run_experiment автоматически создает контекст трейса,
-        # из которого мы можем извлечь ID.
         current_trace_id = langfuse.get_current_trace_id()
 
         for metric_name, value in scores.items():
@@ -57,9 +54,6 @@ async def task(item, system_prompt: str, metrics: List[Any]):
 
         logger.info(f"{short_id} ✅ Метрики сохранены: { {k: round(float(v),4) for k,v in scores.items() if v is not None} }")
 
-        # === ИСПРАВЛЕНИЕ 2: Возвращаем ответ для сохранения в Output ===
-        # Метод run_experiment автоматически запишет то, что возвращает функция,
-        # в поле output созданного trace.
         return completion_text
 
     except Exception as e:
@@ -90,8 +84,7 @@ async def run_experiment_async(
     result = dataset.run_experiment(
         name=experiment_name,
         description="Тест alpha graphrag",
-        task=wrapped_task,          # передаём wrapped функцию
+        task=wrapped_task,        
     )
 
-    logger.info("Эксперимент завершён: %s", result)
     await asyncio.sleep(1.5)
