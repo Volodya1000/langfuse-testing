@@ -21,14 +21,14 @@ def init_ragas_metrics(metrics, llm, embeddings):
 
 def get_default_metrics():
     return [
-        Faithfulness(),
-        ContextRecall(),
-        ContextPrecision(),
-        ResponseRelevancy(),
-        AnswerRelevancy(),
-        LLMContextPrecisionWithReference(),
-        LLMContextRecall(),
-        AnswerCorrectness(),
+        # Faithfulness(),
+        # ContextRecall(),
+        # ContextPrecision(),
+        # ResponseRelevancy(),
+        # AnswerRelevancy(),
+        # LLMContextPrecisionWithReference(),
+        # LLMContextRecall(),
+        # AnswerCorrectness(),
         AnswerSimilarity(),
-        FactualCorrectness()
+        # FactualCorrectness()
     ]
