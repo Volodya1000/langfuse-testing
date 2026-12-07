@@ -1,0 +1,3 @@
+# Preserve byte hashes for dataset exports on every checkout.
+/data/full_test.csv -text
+/data/questions/*.csv -text

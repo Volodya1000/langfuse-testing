@@ -1,0 +1,32 @@
+services:
+  evaluator:
+    build:
+      context: .
+      args:
+        RUNNER_UID: ${RUNNER_UID:-1000}
+        RUNNER_GID: ${RUNNER_GID:-1000}
+        EVAL_GIT_REVISION: ${EVAL_GIT_REVISION:-}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      GRAPH_RAG_URL: ${DOCKER_GRAPH_RAG_URL:-http://api:8001/v1/chat/completions}
+      OPENWEBUI_URL: ${DOCKER_OPENWEBUI_URL:-http://open-webui:8080/api/chat/completions}
+      JUDGE_BASE_URL: ${DOCKER_JUDGE_BASE_URL:-http://vllm:8000/v1}
+      LANGFUSE_HOST: ${DOCKER_LANGFUSE_HOST:-http://langfuse-web:3000}
+    networks:
+      - rag
+    volumes:
+      - ./data:/app/data:ro
+      - ./results:/app/results
+      - hf-cache:/home/evaluator/.cache/huggingface
+
+networks:
+  rag:
+    external: true
+    name: ${RAG_DOCKER_NETWORK:-ontorag_default}
+
+volumes:
+  hf-cache:
