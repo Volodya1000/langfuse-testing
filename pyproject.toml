@@ -1,13 +1,24 @@
 [project]
 name = "langfuse-testing"
 version = "0.1.0"
-description = "Add your description here"
+description = "Local RAG evaluation using a vLLM judge"
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
     "langchain-huggingface>=1.2.2",
-    "langchain-ollama>=1.1.0",
+    "httpx>=0.28.1",
+    "langchain-openai>=1.2.1",
     "langfuse>=4.5.1",
     "ragas>=0.4.3",
+    "pydantic-settings>=2.14.0",
     "sentence-transformers>=5.4.1",
+    "torch==2.11.0",
 ]
+
+[tool.uv.sources]
+torch = [{ index = "pytorch-cpu", marker = "sys_platform == 'linux' or sys_platform == 'win32'" }]
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true

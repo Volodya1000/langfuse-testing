@@ -1,3 +1,3 @@
-from .main_config import settings
+from .main_config import Settings
 
-__all__ = ["settings"]
+__all__ = ["Settings"]

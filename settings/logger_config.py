@@ -2,7 +2,7 @@ import sys
 import logging
 from pathlib import Path
 from logging.handlers import RotatingFileHandler
-from settings import settings
+from settings.log_settings import LogSettings
 
 RESET = "\033[0m"
 COLOR_MAP = {
@@ -27,7 +27,7 @@ class ColoredFormatter(logging.Formatter):
 LOG_FORMAT = "%(asctime)s [%(levelname)s] [%(filename)s:%(lineno)d] %(message)s"
 
 
-def setup_logging():
+def setup_logging(log_settings: LogSettings):
     """Функция настройки логгера. Вызывать один раз при старте приложения."""
 
     # Можно использовать root логгер, чтобы захватить логи библиотек тоже
@@ -35,7 +35,7 @@ def setup_logging():
     # Но если нужен изолированный, оставляем именованный:
     logger = logging.getLogger("project_logger")
 
-    logger.setLevel(settings.log.level.upper())
+    logger.setLevel(log_settings.level.upper())
     logger.propagate = False
     logger.handlers.clear()
 
@@ -45,14 +45,14 @@ def setup_logging():
     logger.addHandler(console_handler)
 
     # 2. Файл (если включено)
-    if settings.log.to_file:
+    if log_settings.to_file:
         try:
-            log_path = Path(settings.log.file_path)
+            log_path = Path(log_settings.file_path)
             if log_path.parent:
                 log_path.resolve().parent.mkdir(parents=True, exist_ok=True)
 
             # Логика перезаписи vs Ротация
-            mode = "w" if settings.log.overwrite else "a"
+            mode = "w" if log_settings.overwrite else "a"
 
             # Если включена перезапись, ротация обычно не имеет смысла,
             # но RotatingFileHandler умеет работать и так.
@@ -60,8 +60,8 @@ def setup_logging():
             file_handler = RotatingFileHandler(
                 log_path,
                 mode=mode,
-                maxBytes=settings.log.rotation_size_mb * 1024 * 1024,  # Перевод в байты
-                backupCount=settings.log.backup_count,
+                maxBytes=log_settings.rotation_size_mb * 1024 * 1024,  # Перевод в байты
+                backupCount=log_settings.backup_count,
                 encoding="utf-8"
             )
 
@@ -79,4 +79,4 @@ def setup_logging():
 
 
 # Создаем экземпляр логгера
-logger = setup_logging()
+logger = logging.getLogger("project_logger")
